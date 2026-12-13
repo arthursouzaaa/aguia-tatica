@@ -1,53 +1,159 @@
 'use client'
-import { useState } from 'react'
-import { QUESTOES, MATERIAS } from '@/lib/data'
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { MATERIAS, QUESTOES } from '@/lib/data'
 import { useLS, Resp } from '@/lib/store'
+import { ultimaPorQuestao } from '@/lib/stats'
+
+type Status = 'todas' | 'novas' | 'erradas'
+const STATUS: [Status, string][] = [['todas', 'Todas'], ['novas', 'Não resolvidas'], ['erradas', 'Que errei']]
 
 export default function Questoes() {
+  const [rs, setRs] = useLS<Resp[]>('at:resp', [])
   const [materia, setMateria] = useState('Todas')
+  const [status, setStatus] = useState<Status>('todas')
+  const [ids, setIds] = useState<number[]>(() => QUESTOES.map(q => q.id))
   const [i, setI] = useState(0)
   const [sel, setSel] = useState<number | null>(null)
   const [done, setDone] = useState(false)
-  const [, setRs] = useLS<Resp[]>('at:resp', [])
+  const [riscadas, setRiscadas] = useState<number[]>([])
+  const [sessao, setSessao] = useState({ ok: 0, erro: 0 })
 
-  const lista = QUESTOES.filter(q => materia === 'Todas' || q.materia === materia)
-  const q = lista[i % Math.max(lista.length, 1)]
+  const q = QUESTOES.find(x => x.id === ids[i])
 
-  const filtrar = (m: string) => { setMateria(m); setI(0); setSel(null); setDone(false) }
-  const confirmar = () => {
-    if (sel === null) return
-    setDone(true)
-    setRs(p => [...p, { q: q.id, materia: q.materia, ok: sel === q.certa, t: Date.now() }])
+  const aplicar = (m: string, s: Status) => {
+    const ult = ultimaPorQuestao(rs)
+    setMateria(m)
+    setStatus(s)
+    setIds(
+      QUESTOES.filter(x =>
+        (m === 'Todas' || x.materia === m) &&
+        (s === 'todas' || (s === 'novas' ? !ult.has(x.id) : ult.get(x.id) === false)),
+      ).map(x => x.id),
+    )
+    setI(0)
+    setSel(null)
+    setDone(false)
+    setRiscadas([])
   }
-  const proxima = () => { setI(i + 1); setSel(null); setDone(false) }
+
+  const confirmar = useCallback(() => {
+    if (!q || sel === null || done) return
+    const ok = sel === q.certa
+    setDone(true)
+    setSessao(s => (ok ? { ...s, ok: s.ok + 1 } : { ...s, erro: s.erro + 1 }))
+    setRs(p => [...p, { q: q.id, materia: q.materia, ok, t: Date.now() }])
+  }, [q, sel, done, setRs])
+
+  const proxima = useCallback(() => {
+    setI(n => n + 1)
+    setSel(null)
+    setDone(false)
+    setRiscadas([])
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!q || (e.target as HTMLElement).closest('a')) return
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        if (done) proxima()
+        else confirmar()
+        return
+      }
+      const k = e.key.toLowerCase()
+      const idx = 'abcd'.indexOf(k) >= 0 ? 'abcd'.indexOf(k) : '1234'.indexOf(k)
+      if (idx >= 0 && idx < q.alt.length && !done) setSel(idx)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [q, done, confirmar, proxima])
+
+  const riscar = (k: number) => setRiscadas(p => (p.includes(k) ? p.filter(x => x !== k) : [...p, k]))
+  const fim = ids.length > 0 && i >= ids.length
 
   return (
     <>
       <div className="top">
-        <h2>Questões</h2>
-        {lista.length > 0 && <span className="muted">{(i % lista.length) + 1} de {lista.length}</span>}
+        <div>
+          <h2>Questões</h2>
+          <p className="muted">Escolha, confirme e leia o comentário.</p>
+        </div>
+        <div className="sess">
+          <span className="ok">{sessao.ok} acertos</span>
+          <span className="bad">{sessao.erro} erros</span>
+        </div>
       </div>
-      <div className="chips">
-        {['Todas', ...MATERIAS].map(m => (
-          <button key={m} className={'chip' + (materia === m ? ' on' : '')} onClick={() => filtrar(m)}>{m}</button>
-        ))}
-      </div>
-      {q && (
-        <div className="panel q">
-          <div className="m">{q.materia}</div>
-          <h3>{q.enunciado}</h3>
-          {q.alt.map((a, k) => (
-            <button key={k} disabled={done} onClick={() => setSel(k)}
-              className={'opt' + (done ? (k === q.certa ? ' ok' : k === sel ? ' bad' : '') : sel === k ? ' sel' : '')}>
-              <i>{'ABCD'[k]}</i>{a}
+
+      <div className="qlayout">
+        <aside className="filtros panel">
+          <h4>Matéria</h4>
+          {['Todas', ...MATERIAS].map(m => (
+            <button key={m} className={'fopt' + (materia === m ? ' on' : '')} onClick={() => aplicar(m, status)}>
+              {m}<span>{m === 'Todas' ? QUESTOES.length : QUESTOES.filter(x => x.materia === m).length}</span>
             </button>
           ))}
-          {done && <div className="com"><b>{sel === q.certa ? 'Acertou. ' : 'Errou. '}</b>{q.comentario}</div>}
-          {!done
-            ? <button className="btn" onClick={confirmar} disabled={sel === null}>Confirmar resposta</button>
-            : <button className="btn" onClick={proxima}>Próxima questão</button>}
-        </div>
-      )}
+          <h4>Situação</h4>
+          {STATUS.map(([s, t]) => (
+            <button key={s} className={'fopt' + (status === s ? ' on' : '')} onClick={() => aplicar(materia, s)}>{t}</button>
+          ))}
+          <p className="fine">Atalhos: A–D escolhem, Enter confirma.</p>
+        </aside>
+
+        <section>
+          {ids.length === 0 && (
+            <div className="panel empty">
+              <h3>Nenhuma questão nesse filtro</h3>
+              <p>Mude a matéria ou a situação para continuar.</p>
+            </div>
+          )}
+
+          {fim && (
+            <div className="panel empty">
+              <h3>Lista concluída</h3>
+              <p>Nesta sessão: {sessao.ok} acertos e {sessao.erro} erros.</p>
+              <div className="cta center">
+                <button className="btn" onClick={() => aplicar(materia, status)}>Recomeçar</button>
+                <Link href="/perfil" className="btn ghost">Ver meu painel</Link>
+              </div>
+            </div>
+          )}
+
+          {q && !fim && (
+            <div className="panel q">
+              <div className="qhead">
+                <span className="tag">{q.materia}</span>
+                <span className="muted">Questão {i + 1} de {ids.length}</span>
+              </div>
+              <div className="bar"><div style={{ width: `${(i / ids.length) * 100}%` }} /></div>
+              <h3>{q.enunciado}</h3>
+
+              {q.alt.map((a, k) => {
+                const estado = done ? (k === q.certa ? ' ok' : k === sel ? ' bad' : '') : sel === k ? ' sel' : ''
+                return (
+                  <div key={k} className={'opt' + estado + (riscadas.includes(k) ? ' cut' : '')}>
+                    <button className="optb" disabled={done} onClick={() => setSel(k)}>
+                      <i>{'ABCD'[k]}</i><span>{a}</span>
+                    </button>
+                    {!done && <button className="scis" onClick={() => riscar(k)}>{riscadas.includes(k) ? 'desfazer' : 'riscar'}</button>}
+                  </div>
+                )
+              })}
+
+              {done && (
+                <div className={'res ' + (sel === q.certa ? 'ok' : 'bad')}>
+                  <b>{sel === q.certa ? 'Você acertou.' : `Você errou. Gabarito: ${'ABCD'[q.certa]}.`}</b>
+                  <p>{q.comentario}</p>
+                </div>
+              )}
+
+              {!done
+                ? <button className="btn lg" onClick={confirmar} disabled={sel === null}>Confirmar resposta</button>
+                : <button className="btn lg" onClick={proxima}>Próxima questão</button>}
+            </div>
+          )}
+        </section>
+      </div>
     </>
   )
 }
