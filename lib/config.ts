@@ -6,6 +6,6 @@ export const SITE = {
   email: 'thurtwich@gmail.com',
   whatsapp: '5581998435172',                       // só dígitos: DDI + DDD + número
   github: 'https://github.com/arthursouzaaa',
-  versao: '1.1',
-  atualizado: '12 de dezembro de 2026',
+  versao: '1.2',
+  atualizado: '13 de dezembro de 2026',
 }

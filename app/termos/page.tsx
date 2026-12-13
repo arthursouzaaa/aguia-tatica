@@ -15,11 +15,11 @@ const S: [string, string[]][] = [
   ]],
   ['3. O serviço', [
     'A plataforma oferece banco de questões, flashcards com revisão espaçada e acompanhamento de desempenho, para apoiar quem estuda para concursos policiais.',
-    'Hoje o uso é gratuito e não exige cadastro, e o progresso fica salvo no navegador do seu dispositivo. Novos recursos, como contas e simulados, poderão ser lançados e terão as regras necessárias informadas nesta página.',
+    'O uso é gratuito. Você pode estudar sem cadastro, com o progresso salvo no navegador, ou criar uma conta para salvá-lo e acessá-lo de qualquer aparelho. Novos recursos, como simulados, poderão ser lançados e terão as regras necessárias informadas nesta página.',
   ]],
   ['4. Conta e idade mínima', [
-    'Quando houver cadastro, você deve informar dados verdadeiros, manter sua senha em sigilo e responder pelas atividades da sua conta. Avise-nos em caso de uso indevido.',
-    'O serviço é destinado a maiores de 18 anos. No cadastro será exigida a declaração de idade, e contas identificadas como de menores poderão ser encerradas e seus dados eliminados.',
+    'No cadastro, você deve informar dados verdadeiros, manter sua senha em sigilo e responder pelas atividades da sua conta. Avise-nos em caso de uso indevido.',
+    'O serviço é destinado a maiores de 18 anos. No cadastro exigimos a declaração de idade, e contas identificadas como de menores poderão ser encerradas e seus dados eliminados.',
   ]],
   ['5. Uso permitido', [
     'É proibido copiar o conteúdo em massa (inclusive por robôs), revender ou compartilhar o acesso, tentar burlar a segurança, sobrecarregar os servidores ou usar a plataforma para fins ilícitos.',
