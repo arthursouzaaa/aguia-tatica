@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
-import { CARDS, MATERIAS, QUESTOES } from '@/lib/data'
+import { useConteudo } from '@/lib/dados'
 import { useLS, useNow, Resp } from '@/lib/store'
 import { hoje, META, pct, sequencia } from '@/lib/stats'
 
@@ -13,8 +13,10 @@ const PASSOS = [
 ]
 
 function Demo() {
-  const q = QUESTOES[2]
+  const { questoes } = useConteudo()
   const [sel, setSel] = useState<number | null>(null)
+  const q = questoes[Math.min(2, questoes.length - 1)]
+  if (!q) return <div className="panel demo" />
   return (
     <div className="panel demo">
       <div className="tag">Teste agora · {q.materia}</div>
@@ -36,10 +38,11 @@ function Demo() {
 }
 
 export default function Home() {
+  const { materias, questoes, cards } = useConteudo()
   const [rs] = useLS<Resp[]>('at:resp', [])
   const [due] = useLS<Record<number, number>>('at:due', {})
   const now = useNow()
-  const pend = CARDS.filter(c => (due[c.id] ?? 0) <= now).length
+  const pend = cards.filter(c => (due[c.id] ?? 0) <= now).length
 
   return (
     <>
@@ -67,10 +70,10 @@ export default function Home() {
       <section className="sec">
         <h2>Escolha a matéria</h2>
         <div className="mats">
-          {MATERIAS.map(m => (
+          {materias.map(m => (
             <Link key={m} href="/questoes" className="mat panel">
               <h3>{m}</h3>
-              <span>{QUESTOES.filter(q => q.materia === m).length} questões · {CARDS.filter(c => c.materia === m).length} cards</span>
+              <span>{questoes.filter(q => q.materia === m).length} questões · {cards.filter(c => c.materia === m).length} cards</span>
             </Link>
           ))}
         </div>

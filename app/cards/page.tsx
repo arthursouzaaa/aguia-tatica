@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
-import { CARDS } from '@/lib/data'
+import { useConteudo } from '@/lib/dados'
 import { useLS, useNow } from '@/lib/store'
 
 const NOTAS: [string, string, number][] = [
@@ -11,13 +11,14 @@ const NOTAS: [string, string, number][] = [
 ]
 
 export default function Cards() {
+  const { cards, carregando } = useConteudo()
   const [due, setDue] = useLS<Record<number, number>>('at:due', {})
   const [virado, setVirado] = useState(false)
   const now = useNow()
 
-  const fila = CARDS.filter(x => (due[x.id] ?? 0) <= now)
+  const fila = cards.filter(x => (due[x.id] ?? 0) <= now)
   const c = fila[0]
-  const feitos = CARDS.length - fila.length
+  const feitos = cards.length - fila.length
   const proximo = Math.min(...Object.values(due).filter(v => v > now))
 
   const avaliar = useCallback((dias: number) => {
@@ -51,9 +52,11 @@ export default function Cards() {
         </div>
         <span className="muted">{fila.length} para revisar</span>
       </div>
-      <div className="bar wide"><div style={{ width: `${(feitos / CARDS.length) * 100}%` }} /></div>
+      <div className="bar wide"><div style={{ width: `${cards.length ? (feitos / cards.length) * 100 : 0}%` }} /></div>
 
-      {!c ? (
+      {carregando && <div className="panel empty"><h3>Carregando cards...</h3></div>}
+
+      {!carregando && !c && (
         <div className="panel empty">
           <h3>Revisão em dia</h3>
           <p>
@@ -62,7 +65,9 @@ export default function Cards() {
               : 'Volte mais tarde.'}
           </p>
         </div>
-      ) : (
+      )}
+
+      {c && (
         <>
           <div className={'flipper' + (virado ? ' on' : '')} onClick={() => setVirado(v => !v)} role="button" tabIndex={0} aria-label="Virar card">
             <div className="fi">

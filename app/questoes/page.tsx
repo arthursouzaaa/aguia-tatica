@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { MATERIAS, QUESTOES } from '@/lib/data'
+import { useConteudo } from '@/lib/dados'
 import { useLS, Resp } from '@/lib/store'
 import { ultimaPorQuestao } from '@/lib/stats'
 
@@ -9,24 +9,26 @@ type Status = 'todas' | 'novas' | 'erradas'
 const STATUS: [Status, string][] = [['todas', 'Todas'], ['novas', 'Não resolvidas'], ['erradas', 'Que errei']]
 
 export default function Questoes() {
+  const { questoes, materias, carregando } = useConteudo()
   const [rs, setRs] = useLS<Resp[]>('at:resp', [])
   const [materia, setMateria] = useState('Todas')
   const [status, setStatus] = useState<Status>('todas')
-  const [ids, setIds] = useState<number[]>(() => QUESTOES.map(q => q.id))
+  const [ids, setIds] = useState<number[] | null>(null)
   const [i, setI] = useState(0)
   const [sel, setSel] = useState<number | null>(null)
   const [done, setDone] = useState(false)
   const [riscadas, setRiscadas] = useState<number[]>([])
   const [sessao, setSessao] = useState({ ok: 0, erro: 0 })
 
-  const q = QUESTOES.find(x => x.id === ids[i])
+  const lista = ids ?? questoes.map(x => x.id)
+  const q = questoes.find(x => x.id === lista[i])
 
   const aplicar = (m: string, s: Status) => {
     const ult = ultimaPorQuestao(rs)
     setMateria(m)
     setStatus(s)
     setIds(
-      QUESTOES.filter(x =>
+      questoes.filter(x =>
         (m === 'Todas' || x.materia === m) &&
         (s === 'todas' || (s === 'novas' ? !ult.has(x.id) : ult.get(x.id) === false)),
       ).map(x => x.id),
@@ -42,7 +44,7 @@ export default function Questoes() {
     const ok = sel === q.certa
     setDone(true)
     setSessao(s => (ok ? { ...s, ok: s.ok + 1 } : { ...s, erro: s.erro + 1 }))
-    setRs(p => [...p, { q: q.id, materia: q.materia, ok, t: Date.now() }])
+    setRs(p => [...p, { q: q.id, materia: q.materia, ok, t: Date.now(), m: sel }])
   }, [q, sel, done, setRs])
 
   const proxima = useCallback(() => {
@@ -70,7 +72,7 @@ export default function Questoes() {
   }, [q, done, confirmar, proxima])
 
   const riscar = (k: number) => setRiscadas(p => (p.includes(k) ? p.filter(x => x !== k) : [...p, k]))
-  const fim = ids.length > 0 && i >= ids.length
+  const fim = lista.length > 0 && i >= lista.length
 
   return (
     <>
@@ -88,9 +90,9 @@ export default function Questoes() {
       <div className="qlayout">
         <aside className="filtros panel">
           <h4>Matéria</h4>
-          {['Todas', ...MATERIAS].map(m => (
+          {['Todas', ...materias].map(m => (
             <button key={m} className={'fopt' + (materia === m ? ' on' : '')} onClick={() => aplicar(m, status)}>
-              {m}<span>{m === 'Todas' ? QUESTOES.length : QUESTOES.filter(x => x.materia === m).length}</span>
+              {m}<span>{m === 'Todas' ? questoes.length : questoes.filter(x => x.materia === m).length}</span>
             </button>
           ))}
           <h4>Situação</h4>
@@ -101,7 +103,9 @@ export default function Questoes() {
         </aside>
 
         <section>
-          {ids.length === 0 && (
+          {carregando && <div className="panel empty"><h3>Carregando questões...</h3></div>}
+
+          {!carregando && lista.length === 0 && (
             <div className="panel empty">
               <h3>Nenhuma questão nesse filtro</h3>
               <p>Mude a matéria ou a situação para continuar.</p>
@@ -123,9 +127,9 @@ export default function Questoes() {
             <div className="panel q">
               <div className="qhead">
                 <span className="tag">{q.materia}</span>
-                <span className="muted">Questão {i + 1} de {ids.length}</span>
+                <span className="muted">Questão {i + 1} de {lista.length}</span>
               </div>
-              <div className="bar"><div style={{ width: `${(i / ids.length) * 100}%` }} /></div>
+              <div className="bar"><div style={{ width: `${(i / lista.length) * 100}%` }} /></div>
               <h3>{q.enunciado}</h3>
 
               {q.alt.map((a, k) => {

@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { MATERIAS } from '@/lib/data'
+import { useConteudo } from '@/lib/dados'
 import { useLS, useNow, Resp } from '@/lib/store'
 import { hoje, META, pct, sequencia, ultimos7 } from '@/lib/stats'
 import { useUser } from '@/lib/useUser'
@@ -13,12 +13,13 @@ export default function Perfil() {
   const [rs] = useLS<Resp[]>('at:resp', [])
   const now = useNow()
   const { user } = useUser()
+  const { materias } = useConteudo()
   const nome = (user?.user_metadata?.nome as string | undefined)?.split(' ')[0]
 
   const h = hoje(rs, now)
   const dias = ultimos7(rs, now)
   const max = Math.max(1, ...dias.map(d => d.total))
-  const ms = MATERIAS.map(m => {
+  const ms = materias.map(m => {
     const a = rs.filter(r => r.materia === m)
     return { m, n: a.length, p: pct(a) }
   })
@@ -30,7 +31,7 @@ export default function Perfil() {
       <div className="top">
         <div>
           <h2>{nome ? `Olá, ${nome}` : 'Meu desempenho'}</h2>
-          <p className="muted">Seu progresso é salvo neste navegador. A sincronização com a conta vem na próxima etapa.</p>
+          <p className="muted">{user ? 'Seu progresso é salvo na sua conta.' : 'Seu progresso fica neste navegador. Entre para salvá-lo na conta.'}</p>
         </div>
       </div>
 
