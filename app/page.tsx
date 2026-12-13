@@ -1,12 +1,13 @@
 'use client'
 import Link from 'next/link'
 import { CARDS } from '@/lib/data'
-import { useLS, Resp } from '@/lib/store'
+import { useLS, useNow, Resp } from '@/lib/store'
 
 export default function Home() {
   const [rs] = useLS<Resp[]>('at:resp', [])
   const [due] = useLS<Record<number, number>>('at:due', {})
-  const pend = CARDS.filter(c => (due[c.id] ?? 0) <= Date.now()).length
+  const now = useNow()
+  const pend = CARDS.filter(c => (due[c.id] ?? 0) <= now).length
   const acerto = rs.length ? Math.round(rs.filter(r => r.ok).length / rs.length * 100) : 0
 
   return (

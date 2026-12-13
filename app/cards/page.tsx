@@ -1,21 +1,22 @@
 'use client'
 import { useState } from 'react'
 import { CARDS } from '@/lib/data'
-import { useLS } from '@/lib/store'
+import { useLS, useNow } from '@/lib/store'
 
 const NOTAS: [string, number][] = [['Errei', 0], ['Difícil', 1], ['Bom', 3], ['Fácil', 7]]
 
 export default function Cards() {
   const [due, setDue] = useLS<Record<number, number>>('at:due', {})
   const [virado, setVirado] = useState(false)
+  const now = useNow()
 
-  const fila = CARDS.filter(x => (due[x.id] ?? 0) <= Date.now())
+  const fila = CARDS.filter(x => (due[x.id] ?? 0) <= now)
   const c = fila[0]
 
   const avaliar = (dias: number) => {
     if (!c) return
     // "Errei" volta em 1 minuto; as demais notas, em dias
-    setDue({ ...due, [c.id]: Date.now() + (dias ? dias * 864e5 : 6e4) })
+    setDue(p => ({ ...p, [c.id]: now + (dias ? dias * 864e5 : 6e4) }))
     setVirado(false)
   }
 
