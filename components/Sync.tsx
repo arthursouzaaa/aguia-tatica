@@ -5,7 +5,7 @@ import { useUser } from '@/lib/useUser'
 import { useLS, Resp } from '@/lib/store'
 import { carregar } from '@/lib/dados'
 
-type RespRow = { questao_id: number; acertou: boolean; criada_em: string }
+type RespRow = { questao_id: number; marcada: number; acertou: boolean; tempo_ms: number | null; criada_em: string }
 type RevRow = { card_id: number; proxima_revisao: string }
 type Resultado = { error: { message: string } | null }
 
@@ -19,7 +19,8 @@ function lerLS<T>(k: string, init: T): T {
 }
 
 const linhaResp = (uid: string, x: Resp) => ({
-  user_id: uid, questao_id: x.q, marcada: x.m ?? -1, acertou: x.ok, criada_em: new Date(x.t).toISOString(),
+  user_id: uid, questao_id: x.q, marcada: x.m ?? -1, acertou: x.ok,
+  tempo_ms: x.d ?? null, criada_em: new Date(x.t).toISOString(),
 })
 const OPCOES_RESP = { onConflict: 'user_id,questao_id,criada_em', ignoreDuplicates: true }
 
@@ -54,7 +55,7 @@ export default function Sync() {
       const cont = await carregar()
       const [r, d] = await Promise.all([
         // últimas 1000 respostas (limite padrão da API; paginamos quando for preciso)
-        sb.from('respostas').select('questao_id, acertou, criada_em').order('criada_em', { ascending: false }).range(0, 999),
+        sb.from('respostas').select('questao_id, marcada, acertou, tempo_ms, criada_em').order('criada_em', { ascending: false }).range(0, 999),
         sb.from('revisoes_cards').select('card_id, proxima_revisao'),
       ])
       if (cancelado || r.error || d.error) return
@@ -63,6 +64,7 @@ export default function Sync() {
       const materia = new Map(cont.questoes.map(q => [q.id, q.materia]))
       const doServidor: Resp[] = ((r.data ?? []) as unknown as RespRow[]).map(x => ({
         q: x.questao_id, materia: materia.get(x.questao_id) ?? '', ok: x.acertou, t: Date.parse(x.criada_em),
+        m: x.marcada >= 0 ? x.marcada : undefined, d: x.tempo_ms ?? undefined,
       }))
       const chaves = new Set(doServidor.map(x => `${x.q}:${x.t}`))
       const novas = lerLS<Resp[]>('at:resp', []).filter(x => !chaves.has(`${x.q}:${x.t}`))

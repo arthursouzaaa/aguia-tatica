@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 // m = alternativa marcada (0 a 3), usada na sincronização com a conta
-export type Resp = { q: number; materia: string; ok: boolean; t: number; m?: number }
+export type Resp = { q: number; materia: string; ok: boolean; t: number; m?: number; d?: number }
 
 const listeners = new Set<() => void>()
 const cache = new Map<string, { raw: string | null; val: unknown }>()
