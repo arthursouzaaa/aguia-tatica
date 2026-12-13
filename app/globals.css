@@ -85,3 +85,43 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 .legal th,.legal td{text-align:left;padding:12px 14px;border:1px solid var(--line);vertical-align:top;color:#c9d4e8}
 .legal th{background:var(--panel);color:var(--ink)}
 .legal a{color:var(--gold)}
+@media (max-width: 900px) {
+  .wrap { padding: 0 18px }
+  main { padding-top: 28px; padding-bottom: 56px }
+
+  .navin { height: auto; flex-direction: column; gap: 10px; padding: 12px 0 }
+  nav { flex-wrap: wrap; justify-content: center }
+  nav a { padding: 6px 12px; font-size: 14px }
+
+  .hero { grid-template-columns: 1fr; gap: 36px; min-height: 0; padding: 12px 0 }
+  .hero h1 { font-size: 44px }
+  .hero p { font-size: 17px; margin: 18px 0 26px }
+  .btn { padding: 12px 22px }
+  .btn.ghost { margin-left: 0; margin-top: 10px }
+
+  .feat, .stats { grid-template-columns: 1fr }
+  .panel { padding: 22px }
+  .big { font-size: 64px }
+
+  .top h2 { font-size: 34px }
+  .q h3 { font-size: 24px }
+  .opt { padding: 14px 16px }
+
+  .flip { height: 300px }
+  .face { font-size: 24px; padding: 24px }
+  .face.v { font-size: 20px }
+  .rate { flex-wrap: wrap }
+
+  .footgrid { grid-template-columns: 1fr 1fr; gap: 32px }
+  .footbot { flex-direction: column; gap: 8px }
+
+  .legal h1 { font-size: 36px }
+  .legal table { display: block; overflow-x: auto }
+}
+
+@media (max-width: 520px) {
+  .footgrid { grid-template-columns: 1fr }
+}
+html, body { overflow-x: hidden }
+.footgrid > * { min-width: 0 }
+.foot a { overflow-wrap: anywhere }
